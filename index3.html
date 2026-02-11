@@ -1,0 +1,132 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, Button, StyleSheet, Alert } from 'react-native';
+
+export default function App() {
+  const [valorInicial, setValorInicial] = useState('');
+  const [valorMensal, setValorMensal] = useState('');
+  const [taxaJuros, setTaxaJuros] = useState('');
+  const [tempo, setTempo] = useState('');
+  const [isTaxaMensal, setIsTaxaMensal] = useState(true); // true = mensal, false = anual
+  const [isTempoMensal, setIsTempoMensal] = useState(true); // true = meses, false = anos
+  const [resultado, setResultado] = useState(null);
+
+  const calcularJuros = () => {
+    const P = parseFloat(valorInicial) || 0;
+    const PMT = parseFloat(valorMensal) || 0;
+    const r = parseFloat(taxaJuros) / 100; // converter para decimal
+    const t = parseFloat(tempo);
+
+    if (P < 0 || PMT < 0 || r < 0 || t <= 0) {
+      Alert.alert('Erro', 'Insira valores positivos válidos.');
+      return;
+    }
+
+    // Ajustar taxa e tempo para anual se necessário
+    let taxaAnual = isTaxaMensal ? r * 12 : r;
+    let periodos = isTempoMensal ? t : t * 12;
+    let compostosPorAno = 12; // assumindo compostos mensais
+
+    // Fórmula: Montante = P * (1 + r/n)^(n*t) + PMT * [((1 + r/n)^(n*t) - 1) / (r/n)]
+    const montantePrincipal = P * Math.pow(1 + taxaAnual / compostosPorAno, compostosPorAno * (periodos / 12));
+    const montanteContribuicoes = PMT * (Math.pow(1 + taxaAnual / compostosPorAno, compostosPorAno * (periodos / 12)) - 1) / (taxaAnual / compostosPorAno);
+    const montanteTotal = montantePrincipal + montanteContribuicoes;
+    const juros = montanteTotal - P - (PMT * periodos);
+
+    setResultado({
+      montanteTotal: montanteTotal.toFixed(2),
+      juros: juros.toFixed(2),
+    });
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Calculadora de Juros Compostos</Text>
+
+      <TextInput
+        style={styles.input}
+        placeholder="Valor Inicial (R$)"
+        keyboardType="numeric"
+        value={valorInicial}
+        onChangeText={setValorInicial}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Valor Mensal (R$)"
+        keyboardType="numeric"
+        value={valorMensal}
+        onChangeText={setValorMensal}
+      />
+
+      <View style={styles.row}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          placeholder="Taxa de Juros (%)"
+          keyboardType="numeric"
+          value={taxaJuros}
+          onChangeText={setTaxaJuros}
+        />
+        <Button
+          title={isTaxaMensal ? 'Mensal' : 'Anual'}
+          onPress={() => setIsTaxaMensal(!isTaxaMensal)}
+        />
+      </View>
+
+      <View style={styles.row}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          placeholder="Tempo"
+          keyboardType="numeric"
+          value={tempo}
+          onChangeText={setTempo}
+        />
+        <Button
+          title={isTempoMensal ? 'Meses' : 'Anos'}
+          onPress={() => setIsTempoMensal(!isTempoMensal)}
+        />
+      </View>
+
+      <Button title="Calcular" onPress={calcularJuros} />
+
+      {resultado && (
+        <View style={styles.resultado}>
+          <Text>Montante Total: R$ {resultado.montanteTotal}</Text>
+          <Text>Juros Ganhos: R$ {resultado.juros}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 20,
+    justifyContent: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    padding: 10,
+    marginBottom: 10,
+    borderRadius: 5,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  resultado: {
+    marginTop: 20,
+    padding: 10,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 5,
+  },
+});
